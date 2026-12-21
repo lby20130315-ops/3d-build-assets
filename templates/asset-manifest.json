@@ -1,0 +1,63 @@
+{
+  "project": "replace-with-project-name",
+  "scene": "education",
+  "platform": "web",
+  "updated_at": "2026-12-21",
+  "budget": {
+    "hero_tris": 30000,
+    "total_tris": 80000,
+    "texture_px": 1024,
+    "glb_mb": 3
+  },
+  "assets": [
+    {
+      "slot": "hero",
+      "id": "hunyuan3d-2.1",
+      "name": "Hunyuan3D 2.1 (腾讯混元)",
+      "source_url": "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1",
+      "license": "Tencent Hunyuan 3D 2.1 Community License",
+      "license_class": "conditional",
+      "commercial": "conditional",
+      "attribution": "Hunyuan3D 2.1, Tencent Hunyuan (community license)",
+      "downloaded_at": "2026-12-21",
+      "modified": true,
+      "modification_note": "Blender 减面到 28k tris，贴图 2048→1024，删除浮空碎片",
+      "output_path": "assets/hero_artifact.glb"
+    },
+    {
+      "slot": "props",
+      "id": "kenney",
+      "name": "Kenney 3D 资产包",
+      "source_url": "https://kenney.nl/assets",
+      "license": "CC0 1.0",
+      "license_class": "cc0",
+      "commercial": "yes",
+      "attribution": "",
+      "downloaded_at": "2026-12-21",
+      "modified": false,
+      "modification_note": "",
+      "output_path": "assets/props_kit.glb"
+    },
+    {
+      "slot": "lighting",
+      "id": "polyhaven",
+      "name": "Poly Haven HDRI",
+      "source_url": "https://polyhaven.com/a/studio_small_03",
+      "license": "CC0 1.0",
+      "license_class": "cc0",
+      "commercial": "yes",
+      "attribution": "",
+      "downloaded_at": "2026-12-21",
+      "modified": true,
+      "modification_note": "resize 1K .hdr，用于 three.js RoomEnvironment 替代",
+      "output_path": "assets/env/studio_1k.hdr"
+    }
+  ],
+  "validation": {
+    "checked_at": "2026-12-21",
+    "total_tris": 0,
+    "glb_mb": 0,
+    "textures_ok": false,
+    "notes": "填写 gltf-transform inspect 结果与人工验收结论"
+  }
+}

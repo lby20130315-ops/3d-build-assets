@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>3D Build Quick Viewer · model-viewer</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  body { display: flex; flex-direction: column; background: #0f1115; color: #e8eaed; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #262a33; }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 600; }
+  button, label.btn {
+    background: #1c2230; color: #e8eaed; border: 1px solid #33405a; border-radius: 8px;
+    padding: 6px 10px; font-size: 13px; cursor: pointer;
+  }
+  button:hover, label.btn:hover { background: #243047; }
+  #meta { font-size: 12px; color: #9aa4b2; margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { position: relative; flex: 1; min-height: 0; }
+  model-viewer { width: 100%; height: 100%; background: radial-gradient(circle at 50% 35%, #2a3140, #12151c 70%); --poster-color: transparent; }
+  #drop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #drop .card {
+    pointer-events: auto; text-align: center; padding: 28px 34px; border: 2px dashed #3a4763; border-radius: 16px;
+    background: rgba(15, 17, 21, .72); max-width: 520px; line-height: 1.7; font-size: 14px;
+  }
+  #drop.hidden { display: none; }
+  code { background: #1c2230; padding: 1px 5px; border-radius: 4px; }
+  a { color: #8ab4ff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>3D Build Quick Viewer</h1>
+  <label class="btn">打开 GLB<input id="file" type="file" accept=".glb,.gltf" hidden /></label>
+  <button id="toggleRotate" type="button">自动旋转：开</button>
+  <button id="resetView" type="button">重置视角</button>
+  <button id="toggleBg" type="button">背景：深色</button>
+  <span id="meta">尚未加载模型</span>
+</header>
+<main>
+  <model-viewer id="mv" alt="3D 模型预览" camera-controls auto-rotate rotation-per-second="18deg"
+    shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="none"></model-viewer>
+  <div id="drop">
+    <div class="card">
+      <strong>把 .glb 文件拖到这里</strong>，或点左上角「打开 GLB」<br />
+      也可以直接访问 <code>viewer.html?src=model.glb</code>（需通过本地服务器打开，例如 <code>python3 -m http.server</code>）<br />
+      生成后可先用 <code>npx @gltf-transform/cli inspect model.glb</code> 检查面数/贴图/材质。
+    </div>
+  </div>
+</main>
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+<script>
+  const mv = document.getElementById('mv');
+  const meta = document.getElementById('meta');
+  const drop = document.getElementById('drop');
+  const fileInput = document.getElementById('file');
+  let objectUrl = null;
+  let dark = true;
+
+  function showModel(url, label, size) {
+    mv.src = url;
+    drop.classList.add('hidden');
+    meta.textContent = `${label} · ${(size / 1024 / 1024).toFixed(2)} MB（建议 ≤ 8MB，移动端 ≤ 3MB）`;
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+    showModel(objectUrl, file.name, file.size);
+  }
+
+  fileInput.addEventListener('change', e => loadFile(e.target.files[0]));
+
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.querySelector('.card').style.borderColor = '#8ab4ff'; }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.querySelector('.card').style.borderColor = '#3a4763'; }));
+  drop.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+
+  document.getElementById('toggleRotate').addEventListener('click', e => {
+    const on = mv.hasAttribute('auto-rotate');
+    if (on) mv.removeAttribute('auto-rotate'); else mv.setAttribute('auto-rotate', '');
+    e.target.textContent = '自动旋转：' + (on ? '关' : '开');
+  });
+
+  document.getElementById('resetView').addEventListener('click', () => {
+    mv.cameraOrbit = 'auto auto auto';
+    mv.cameraTarget = 'auto auto auto';
+    mv.fieldOfView = 'auto';
+    mv.jumpCameraToGoal();
+  });
+
+  document.getElementById('toggleBg').addEventListener('click', e => {
+    dark = !dark;
+    mv.style.background = dark
+      ? 'radial-gradient(circle at 50% 35%, #2a3140, #12151c 70%)'
+      : 'radial-gradient(circle at 50% 35%, #ffffff, #e9edf3 70%)';
+    e.target.textContent = '背景：' + (dark ? '深色' : '浅色');
+  });
+
+  // ?src=model.glb
+  const src = new URLSearchParams(location.search).get('src');
+  if (src) {
+    fetch(src, { method: 'HEAD' }).then(r => {
+      if (!r.ok) throw new Error(r.status);
+      const len = Number(r.headers.get('content-length') || 0);
+      showModel(src, src.split('/').pop(), len);
+    }).catch(() => { meta.textContent = `无法加载 ${src}（请确认路径或用本地服务器打开）`; });
+  }
+</script>
+</body>
+</html>
